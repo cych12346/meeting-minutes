@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>會議記錄產生器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@600&family=Inter:wght@400;600&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#e9e9f2);--mute:light-dark(#5f6472,#9a9fb3);--line:light-dark(#dcdde3,#2a2c3d);--soft:light-dark(#f4f5f8,#151726);--blue:light-dark(#1d2bd8,#8d97ff);--warn:light-dark(#9a3b00,#ffb57a);--warnbg:light-dark(#fff3e8,#2a1a0c);--ok:light-dark(#1f7a3a,#7fd69a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+h1,h2,h3{font-family:Spectral,"Noto Serif TC","PingFang TC",serif;font-weight:600;line-height:1.12;text-wrap:balance;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);padding:0 16px;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+a{color:var(--blue)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{border-bottom:1px solid var(--line);padding-bottom:20px}
+.top h1{font-size:clamp(30px,4.4vw,44px)}
+.top p{margin:10px 0 0;color:var(--mute);max-width:66ch}
+.notice{margin-top:14px;background:var(--warnbg);color:var(--warn);border-left:4px solid var(--warn);padding:10px 14px;font-size:14px;max-width:900px}
+
+.work{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);max-width:1240px}
+@media(max-width:860px){.work{grid-template-columns:minmax(0,1fr)}}
+.sheet section{border-top:2px solid var(--ink);padding:14px 0 20px}
+.sheet h2{font-size:20px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.sheet h2 small{font:13px Inter,sans-serif;color:var(--mute)}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input[type=text],input[type=password],input[type=date],textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 150px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.file{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px dashed var(--line);border-radius:6px;padding:10px 12px;background:var(--soft)}
+.file input{font-size:14px;max-width:100%}
+.rec-btn.on{background:#c62828;color:#fff;border-color:#c62828}
+.dot{width:10px;height:10px;border-radius:50%;background:#d0312d;display:inline-block;animation:p 1.2s infinite;margin-right:4px}
+@keyframes p{50%{opacity:.25}}
+audio{width:100%;margin-top:8px}
+.go{width:100%;background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600;font-size:17px;min-height:52px;margin-top:6px}
+.steps{list-style:none;padding:0;margin:12px 0 0;font-size:14px}
+.steps li{padding:4px 0 4px 26px;position:relative;color:var(--mute)}
+.steps li::before{content:"○";position:absolute;left:4px}
+.steps li.doing{color:var(--ink);font-weight:600}.steps li.doing::before{content:"●";color:var(--blue)}
+.steps li.done{color:var(--ok)}.steps li.done::before{content:"✓"}
+.steps li.fail{color:#c62828}.steps li.fail::before{content:"✕"}
+.err{color:#c62828;font-size:14px;margin-top:8px;white-space:pre-wrap}
+details.set{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:16px;background:var(--soft)}
+details.set summary{cursor:pointer;font-weight:600;min-height:28px}
+.keyok{color:var(--ok);font-size:13px}
+
+.rec{border:1px solid var(--line);border-radius:8px;padding:clamp(18px,2.6vw,34px);background:var(--bg);box-shadow:0 18px 40px -28px rgba(20,17,15,.35)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:12px}
+.bar button{font-size:14px}
+.doc h1{font-size:clamp(24px,3vw,32px);margin:0 0 14px;padding-bottom:12px;border-bottom:2px solid var(--ink)}
+.doc h2{font-size:20px;margin:24px 0 8px;padding-top:10px;border-top:1px solid var(--line);color:var(--blue)}
+.doc h3{font-size:17px;margin:14px 0 6px}
+.doc p,.doc li{max-width:70ch}
+.doc .tw{overflow-x:auto}
+.doc table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}
+.doc th{text-align:left;border-bottom:2px solid var(--ink);padding:6px 8px;white-space:nowrap}
+.doc td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+.empty h2{color:var(--mute);border-top:1px dashed var(--line)}
+.empty .ln{height:10px;border-radius:3px;background:var(--soft);margin:8px 0}
+.stream{white-space:pre-wrap;font-size:15px;color:var(--mute)}
+details.tx{margin-top:18px}
+details.tx summary{cursor:pointer;font-weight:600}
+details.tx textarea{min-height:260px;margin-top:8px;font-size:15px;line-height:1.55}
+.tips{border-top:1px solid var(--line);color:var(--mute);font-size:14px;max-width:1240px}
+.tips h3{font-size:17px;color:var(--ink);margin-bottom:6px}
+.tips ul{padding-inline-start:1.2em;margin:0}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <h1>會議記錄產生器</h1>
+  <p>上傳錄音或現場錄音，加上簡報（.pdf／.pptx），由 Gemini 轉成區分講者的逐字稿，再整理成有決議、待辦與未決問題的正式會議記錄。</p>
+  <div class="notice">使用你自己的 Gemini 免費 API 金鑰：上傳內容可能被 Google 用於改進產品。請勿上傳病人資料、個資或機密會議。AI 產出的決議與待辦，發出前請對照逐字稿確認。</div>
+</header>
+
+<main class="band work">
+<div class="sheet">
+  <details class="set" id="setBox">
+    <summary>Gemini 金鑰與模型設定 <span class="keyok" id="keyState"></span></summary>
+    <label for="key">API 金鑰</label>
+    <input type="password" id="key" placeholder="AIza…" autocomplete="off">
+    <p class="hint">到 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a> 免費申請。金鑰只存在你這台電腦的瀏覽器，不會上傳到 GitHub。</p>
+    <label style="font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" id="remember" checked style="width:20px;height:20px"> 在這個瀏覽器記住金鑰</label>
+    <div class="row">
+      <div><label for="mT">轉錄模型</label><input type="text" id="mT" list="models"></div>
+      <div><label for="mS">整理模型</label><input type="text" id="mS" list="models"></div>
+    </div>
+    <datalist id="models"></datalist>
+    <div class="row" style="margin-top:10px"><button type="button" id="test" style="flex:0 0 auto">測試金鑰並列出可用模型</button></div>
+    <p class="hint" id="testMsg"></p>
+  </details>
+
+  <section>
+    <h2>會議資訊</h2>
+    <label for="t">會議名稱</label>
+    <input type="text" id="t" placeholder="例：12 月急診品質會議">
+    <div class="row">
+      <div><label for="d">日期</label><input type="date" id="d"></div>
+      <div><label for="who">與會者（選填）</label><input type="text" id="who" placeholder="王主任、李護理長…"></div>
+    </div>
+    <label for="v">專有名詞（逗號分隔）</label>
+    <input type="text" id="v" placeholder="ECMO, qSOFA, 檢傷分級">
+    <p class="hint">人名、藥名、專案代號，可提升辨識正確率。</p>
+  </section>
+
+  <section>
+    <h2>錄音 <small id="aInfo"></small></h2>
+    <div class="file">
+      <input type="file" id="af" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.flac,.webm">
+      <span class="hint" style="margin:0">mp3、m4a、wav 等</span>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button type="button" class="rec-btn" id="recBtn" style="flex:0 0 auto">● 現場錄音</button>
+      <span class="hint" id="recInfo" style="margin:0"></span>
+    </div>
+    <audio id="player" controls hidden></audio>
+    <p class="hint">超過 20 分鐘的錄音會自動分段處理。現場錄音時請保持本頁開啟、電腦不要睡眠。</p>
+  </section>
+
+  <section>
+    <h2>簡報 <small>選填</small></h2>
+    <div class="file">
+      <input type="file" id="sf" accept=".pdf,.pptx">
+      <span class="hint" id="sInfo" style="margin:0">建議 PDF（圖片也看得懂）；.pptx 只讀文字</span>
+    </div>
+  </section>
+
+  <button type="button" class="go" id="go">產生會議記錄</button>
+  <ul class="steps" id="steps" hidden></ul>
+  <div class="err" id="err"></div>
+</div>
+
+<div>
+  <div class="bar">
+    <button type="button" id="copy" disabled>複製 Markdown</button>
+    <button type="button" id="dl" disabled>下載 .md</button>
+  </div>
+  <article class="rec">
+    <div class="doc" id="out">
+      <div class="empty">
+        <h1 style="color:var(--mute);border-bottom-color:var(--line)">會議記錄會出現在這裡</h1>
+        <h2>一、會議資訊</h2><div class="ln" style="width:60%"></div>
+        <h2>二、決議事項</h2><div class="ln" style="width:85%"></div><div class="ln" style="width:70%"></div>
+        <h2>三、待辦事項</h2><div class="ln"></div><div class="ln" style="width:90%"></div>
+        <h2>四、討論重點</h2><div class="ln" style="width:80%"></div>
+        <h2>五、未決問題</h2><div class="ln" style="width:55%"></div>
+      </div>
+    </div>
+    <details class="tx" id="txBox" hidden>
+      <summary>逐字稿（可修正後重新整理）</summary>
+      <textarea id="tx"></textarea>
+      <button type="button" id="redo" style="margin-top:8px">用修正後的逐字稿重新整理</button>
+    </details>
+  </article>
+</div>
+</main>
+
+<footer class="band tips">
+  <h3>使用提醒</h3>
+  <ul>
+    <li>第一次使用：展開上方「Gemini 金鑰與模型設定」，貼上金鑰，按「測試金鑰」。</li>
+    <li>免費版有每分鐘、每日次數上限；顯示「額度用完」時，等幾分鐘或隔天再試。</li>
+    <li>辨識結果出現錯字時，可在「逐字稿」修正後按「重新整理」，不必再上傳一次錄音。</li>
+  </ul>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script type="module">
+const $ = id => document.getElementById(id);
+const DEF_T = 'gemini-3.5-transcribe', DEF_S = 'gemini-3.6-flash';
+const CHUNK_SEC = 20 * 60;
+
+/* ---------- SDK 載入（兩個 CDN 備援） ---------- */
+let SDK = null;
+async function sdk() {
+  if (SDK) return SDK;
+  for (const u of ['https://esm.sh/@google/genai@3.12.0', 'https://cdn.jsdelivr.net/npm/@google/genai@3.12.0/dist/web/index.mjs/+esm']) {
+    try { SDK = await import(u); return SDK; } catch (e) {}
+  }
+  throw new Error('無法載入 Gemini 元件，請檢查網路後重新整理頁面');
+}
+async function client() {
+  const key = $('key').value.trim();
+  if (!key) { $('setBox').open = true; throw new Error('請先在「Gemini 金鑰與模型設定」貼上 API 金鑰'); }
+  const { GoogleGenAI } = await sdk();
+  return new GoogleGenAI({ apiKey: key, apiVersion: 'v1beta' });
+}
+
+/* ---------- 設定與草稿（只存在本機瀏覽器） ---------- */
+const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+             set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+$('key').value = ls.get('gm-key') || '';
+$('remember').checked = ls.get('gm-remember') !== '0';
+$('mT').value = ls.get('gm-mT') || DEF_T;
+$('mS').value = ls.get('gm-mS') || DEF_S;
+['t','who','v'].forEach(id => { $(id).value = ls.get('gm-' + id) || ''; $(id).addEventListener('input', () => ls.set('gm-' + id, $(id).value)); });
+const saveKey = () => { ls.set('gm-remember', $('remember').checked ? '1' : '0'); ls.set('gm-key', $('remember').checked ? $('key').value.trim() : null); keyState(); };
+const keyState = () => { $('keyState').textContent = $('key').value.trim() ? '（已設定）' : ''; };
+$('key').addEventListener('input', saveKey); $('remember').addEventListener('change', saveKey);
+['mT','mS'].forEach(id => $(id).addEventListener('input', () => ls.set('gm-' + id, $(id).value.trim())));
+if (!$('key').value) $('setBox').open = true;
+keyState();
+const now = new Date();
+$('d').value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+
+/* ---------- 錯誤訊息翻譯 ---------- */
+function explain(e) {
+  const s = e?.status || e?.code || 0, m = String(e?.message || e);
+  if (s === 429 || /RESOURCE_EXHAUSTED|quota/i.test(m)) return '免費額度暫時用完，請等幾分鐘（或明天）再試。';
+  if (/API key not valid|API_KEY_INVALID/i.test(m)) return '金鑰無效：請確認貼上的是完整金鑰，前後沒有空白。';
+  if (s === 404 || /not found|is not supported/i.test(m)) return '找不到模型：請到設定按「測試金鑰並列出可用模型」，改成清單中的名稱。';
+  if (s === 403 || /PERMISSION_DENIED/i.test(m)) return '權限不足：此金鑰的專案可能未啟用 Gemini API，或所在地區不支援。';
+  return m;
+}
+
+/* ---------- 測試金鑰 ---------- */
+$('test').addEventListener('click', async () => {
+  $('testMsg').textContent = '測試中…';
+  try {
+    const ai = await client(); const names = [];
+    const pager = await ai.models.list({ config: { pageSize: 100 } });
+    for await (const m of pager) { const n = (m.name || '').replace(/^models\//, ''); if (/gemini/i.test(n)) names.push(n); }
+    $('models').innerHTML = names.map(n => `<option value="${n.replace(/[&<>"']/g, '')}"></option>`).join('');
+    const hasT = names.includes($('mT').value.trim()), hasS = names.includes($('mS').value.trim());
+    $('testMsg').textContent = `金鑰可用，共 ${names.length} 個模型。轉錄模型${hasT ? '✓ 可用' : '✕ 不在清單，請改選'}；整理模型${hasS ? '✓ 可用' : '✕ 不在清單，請改選'}。點兩個欄位可從清單挑選。`;
+  } catch (e) { $('testMsg').textContent = '失敗：' + explain(e); }
+});
+
+/* ---------- 錄音來源 ---------- */
+let audioBlob = null, audioName = '';
+const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+function setAudio(blob, name) {
+  audioBlob = blob; audioName = name;
+  const p = $('player'); p.src = URL.createObjectURL(blob); p.hidden = false;
+  p.onloadedmetadata = () => { if (isFinite(p.duration)) $('aInfo').textContent = `${fmt(p.duration)}・${(blob.size/1048576).toFixed(1)} MB`; };
+  $('aInfo').textContent = `${(blob.size/1048576).toFixed(1)} MB`;
+}
+$('af').addEventListener('change', e => { const f = e.target.files[0]; if (f) setAudio(f, f.name); });
+
+let rec = null, recT0 = 0, recTimer = null, wake = null;
+$('recBtn').addEventListener('click', async () => {
+  if (rec && rec.state === 'recording') { rec.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    const parts = []; rec = new MediaRecorder(stream);
+    rec.ondataavailable = ev => ev.data.size && parts.push(ev.data);
+    rec.onstop = () => {
+      stream.getTracks().forEach(t => t.stop()); clearInterval(recTimer);
+      try { wake && wake.release(); } catch (e) {}
+      $('recBtn').classList.remove('on'); $('recBtn').textContent = '● 重新錄音';
+      const b = new Blob(parts, { type: rec.mimeType || 'audio/webm' });
+      setAudio(b, '現場錄音'); $('recInfo').textContent = `已錄 ${fmt((Date.now()-recT0)/1000)}，將使用這段錄音`;
+      $('af').value = '';
+    };
+    rec.start(1000); recT0 = Date.now();
+    try { wake = await navigator.wakeLock?.request('screen'); } catch (e) {}
+    $('recBtn').classList.add('on'); $('recBtn').textContent = '■ 停止錄音';
+    recTimer = setInterval(() => { $('recInfo').innerHTML = `<span class="dot"></span>錄音中 ${fmt((Date.now()-recT0)/1000)}（請先取得與會者同意）`; }, 500);
+  } catch (e) { $('recInfo').textContent = '無法使用麥克風：請在瀏覽器網址列左側允許麥克風權限'; }
+});
+
+/* ---------- 音檔轉 16kHz 單聲道 WAV，並分段 ---------- */
+function wav(f32, rate) {
+  const buf = new ArrayBuffer(44 + f32.length * 2), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0,'RIFF'); v.setUint32(4, 36 + f32.length*2, true); w(8,'WAVE'); w(12,'fmt ');
+  v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,rate,true);
+  v.setUint32(28,rate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,f32.length*2,true);
+  for (let i = 0, o = 44; i < f32.length; i++, o += 2) { const s = Math.max(-1, Math.min(1, f32[i])); v.setInt16(o, s < 0 ? s*0x8000 : s*0x7fff, true); }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+async function toChunks(blob) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+    const ab = await ctx.decodeAudioData(await blob.arrayBuffer()); ctx.close();
+    const n = ab.length, ch = ab.numberOfChannels, mono = new Float32Array(n);
+    for (let c = 0; c < ch; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += d[i] / ch; }
+    const step = CHUNK_SEC * ab.sampleRate, out = [];
+    for (let s = 0; s < n; s += step) out.push({ blob: wav(mono.subarray(s, Math.min(n, s + step)), ab.sampleRate), offset: s / ab.sampleRate });
+    return { chunks: out, duration: n / ab.sampleRate };
+  } catch (e) {
+    const ext = (audioName.split('.').pop() || '').toLowerCase();
+    const mime = { mp3:'audio/mp3', wav:'audio/wav', m4a:'audio/aac', aac:'audio/aac', ogg:'audio/ogg', flac:'audio/flac' }[ext] || blob.type || 'audio/mp3';
+    return { chunks: [{ blob: new Blob([blob], { type: mime }), offset: 0 }], duration: 0 };
+  }
+}
+
+/* ---------- 上傳到 Gemini Files API ---------- */
+async function upload(ai, blob, name) {
+  let f = await ai.files.upload({ file: blob, config: { mimeType: blob.type, displayName: name } });
+  for (let i = 0; i < 90 && f.state === 'PROCESSING'; i++) { await new Promise(r => setTimeout(r, 2000)); f = await ai.files.get({ name: f.name }); }
+  if (f.state === 'FAILED') throw new Error('Gemini 無法處理這個檔案，請換成 mp3 或 wav 再試');
+  return f;
+}
+
+/* ---------- 轉錄 ---------- */
+const sp = l => (l || '').replace(/^spk_?/i, '講者');
+const secs = o => typeof o === 'string' ? parseFloat(o) || 0 : (o?.seconds || 0);
+function parseTranscript(resp, offset) {
+  const parts = resp?.candidates?.[0]?.content?.parts || [], lines = [];
+  let cur = null;
+  for (const p of parts) {
+    const t = p.audioTranscription; const text = (t?.text || p.text || '').trim(); if (!text || p.thought) continue;
+    const who = t ? sp(t.speakerLabel) : '';
+    const at = offset + secs(t?.startOffset || t?.words?.[0]?.startOffset);
+    if (cur && cur.who === who && who) cur.text += text; else { cur = { who, at, text }; lines.push(cur); }
+  }
+  if (!lines.length) return (resp?.text || '').trim();
+  return lines.map(l => `[${fmt(l.at)}]${l.who ? ' ' + l.who + '：' : ' '}${l.text}`).join('\n');
+}
+async function transcribe(ai, file, offset, vocab, note) {
+  const part = { fileData: { fileUri: file.uri, mimeType: file.mimeType } };
+  try {
+    const r = await ai.models.generateContent({ model: $('mT').value.trim() || DEF_T, contents: [{ role: 'user', parts: [part] }],
+      config: { audioTranscriptionConfig: { diarization: true, wordTimestamp: true, ...(vocab.length ? { customVocabulary: vocab } : {}) } } });
+    const out = parseTranscript(r, offset); if (out) return out;
+  } catch (e) {
+    if ((e?.status || 0) === 429 || /API key not valid/i.test(e?.message || '')) throw e;
+    note('專用轉錄模型無法使用，改用整理模型轉錄');
+  }
+  const r = await ai.models.generateContent({ model: $('mS').value.trim() || DEF_S, contents: [{ role: 'user', parts: [part, { text:
+    `請將這段會議錄音逐字轉錄為繁體中文（英文術語保留原文）。區分不同講者（講者1、講者2…），每段開頭標註時間 [mm:ss]，時間從 ${fmt(offset)} 起算。聽不清楚處標〔不清〕，不要摘要、不要補充。${vocab.length ? '\n專有名詞正確寫法：' + vocab.join('、') : ''}` }] }] });
+  return (r.text || '').trim();
+}
+
+/* ---------- 簡報 ---------- */
+let slide = null;
+async function pptxText(file) {
+  const zip = await JSZip.loadAsync(file), num = n => +n.match(/(\d+)\.xml$/)[1];
+  const grab = xml => [...new DOMParser().parseFromString(xml, 'application/xml').getElementsByTagNameNS('*', 'p')]
+    .map(p => [...p.getElementsByTagNameNS('*', 't')].map(t => t.textContent).join('')).filter(s => s.trim()).join('\n');
+  const list = Object.keys(zip.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a, b) => num(a) - num(b));
+  const pages = [];
+  for (const s of list) { const n = num(s); let pg = `【第 ${n} 頁】\n` + grab(await zip.file(s).async('string'));
+    const nt = zip.file(`ppt/notesSlides/notesSlide${n}.xml`); if (nt) { const t = grab(await nt.async('string')).replace(/^\d+$/m, '').trim(); if (t) pg += `\n（講者備忘：${t}）`; }
+    pages.push(pg); }
+  return pages.join('\n\n');
+}
+$('sf').addEventListener('change', async e => {
+  const f = e.target.files[0]; slide = null; if (!f) { $('sInfo').textContent = '建議 PDF（圖片也看得懂）；.pptx 只讀文字'; return; }
+  if (/\.pdf$/i.test(f.name)) { slide = { pdf: f }; $('sInfo').textContent = `PDF ${(f.size/1048576).toFixed(1)} MB，將直接交給 Gemini 閱讀`; return; }
+  try { const t = await pptxText(f); slide = { text: t }; $('sInfo').textContent = `已擷取 ${(t.match(/【第 /g) || []).length} 頁文字`; }
+  catch (err) { $('sInfo').textContent = '無法讀取這個 .pptx，請改存成 PDF'; }
+});
+
+/* ---------- 整理成會議記錄 ---------- */
+const FORMAT = `會議記錄格式（Markdown，繁體中文）：
+# 會議記錄：{會議名稱}
+## 一、會議資訊
+日期、與會者（依資料推測者標「待確認」）、主題
+## 二、決議事項
+只列明確達成共識者，每條附依據（講者與時間點）
+## 三、待辦事項
+表格：| 事項 | 負責人 | 期限 | 依據 |，未提及者寫「未指定」
+## 四、討論重點
+依簡報頁次或議題分段；簡報未涵蓋的討論另列「其他議題」
+## 五、未決問題
+
+嚴格規則：
+- 「有人提議」不等於「決議」，不確定者放入未決問題
+- 逐字稿沒有提到的內容不得補充或推測
+- 依專有名詞清單校正錯字；不清楚處保留〔不清〕
+- 逐字稿分段處理時，不同段落的「講者N」可能不是同一人，請依內容判斷，無法判斷時不要合併
+- 只輸出會議記錄本身，不要前言或結語`;
+let lastMd = '', slideFile = null;
+function render(md) {
+  $('out').innerHTML = DOMPurify.sanitize(marked.parse(md));
+  $('out').querySelectorAll('table').forEach(t => { const w = document.createElement('div'); w.className = 'tw'; t.replaceWith(w); w.appendChild(t); });
+}
+async function summarize(ai, transcript) {
+  const info = `會議名稱：${$('t').value || '（未提供）'}\n日期：${$('d').value}\n與會者：${$('who').value || '（未提供，請依逐字稿推測）'}\n專有名詞：${$('v').value || '（無）'}`;
+  const parts = [];
+  if (slideFile) parts.push({ fileData: { fileUri: slideFile.uri, mimeType: slideFile.mimeType } });
+  parts.push({ text: `你是嚴謹的專業會議記錄員。${slideFile ? '附件 PDF 是會議簡報（議程架構）。' : ''}<transcript> 是實際討論的逐字稿。請產出正式會議記錄。\n\n${FORMAT}\n\n${info}\n\n${slide?.text ? `<slides>\n${slide.text}\n</slides>\n\n` : ''}<transcript>\n${transcript || '（無逐字稿，僅依簡報整理議程，並於各節註明「無討論紀錄」）'}\n</transcript>` });
+  $('out').innerHTML = '<div class="stream" id="stream"></div>';
+  let text = '';
+  const stream = await ai.models.generateContentStream({ model: $('mS').value.trim() || DEF_S, contents: [{ role: 'user', parts }] });
+  for await (const c of stream) { text += c.text || ''; const s = $('stream'); if (s) s.textContent = text; }
+  lastMd = text.trim(); render(lastMd);
+  $('copy').disabled = $('dl').disabled = !lastMd;
+}
+
+/* ---------- 進度顯示 ---------- */
+function steps(names) { const ul = $('steps'); ul.hidden = false; ul.innerHTML = names.map((n, i) => `<li id="st${i}">${n}</li>`).join(''); }
+const st = (i, cls, text) => { const li = $('st' + i); if (!li) return; li.className = cls; if (text) li.textContent = text; };
+
+let busy = false;
+async function run(useExisting) {
+  if (busy) return; $('err').textContent = '';
+  if (!useExisting && !audioBlob && !slide) { $('err').textContent = '請先上傳錄音或簡報。'; return; }
+  busy = true; $('go').disabled = $('redo').disabled = true;
+  const vocab = $('v').value.split(/[,，、]/).map(s => s.trim()).filter(Boolean);
+  const names = useExisting ? ['整理會議記錄'] : [...(slide?.pdf ? ['上傳簡報'] : []), ...(audioBlob ? ['準備錄音', '上傳並轉錄'] : []), '整理會議記錄'];
+  steps(names); let i = 0;
+  try {
+    const ai = await client();
+    let transcript = useExisting ? $('tx').value.trim() : '';
+    if (!useExisting) {
+      slideFile = null;
+      if (slide?.pdf) { st(i, 'doing'); slideFile = await upload(ai, new Blob([slide.pdf], { type: 'application/pdf' }), 'slides.pdf'); st(i++, 'done'); }
+      if (audioBlob) {
+        st(i, 'doing', '準備錄音（轉換格式、分段）…');
+        const { chunks, duration } = await toChunks(audioBlob);
+        st(i++, 'done', `錄音已準備：${duration ? fmt(duration) + '，' : ''}共 ${chunks.length} 段`);
+        const texts = [];
+        for (let k = 0; k < chunks.length; k++) {
+          st(i, 'doing', `上傳並轉錄第 ${k+1}/${chunks.length} 段…`);
+          const f = await upload(ai, chunks[k].blob, `meeting-part${k+1}.wav`);
+          texts.push((chunks.length > 1 ? `—— 第 ${k+1} 段（${fmt(chunks[k].offset)} 起）——\n` : '') +
+            await transcribe(ai, f, chunks[k].offset, vocab, msg => st(i, 'doing', msg)));
+          ai.files.delete({ name: f.name }).catch(() => {});
+        }
+        transcript = texts.join('\n\n');
+        st(i++, 'done', `轉錄完成（${transcript.length.toLocaleString()} 字）`);
+        $('tx').value = transcript; $('txBox').hidden = false;
+      }
+    }
+    st(i, 'doing', '整理會議記錄中…'); await summarize(ai, transcript); st(i, 'done', '完成：請對照逐字稿確認決議與待辦');
+  } catch (e) {
+    st(i, 'fail'); $('err').textContent = explain(e);
+    if (lastMd) render(lastMd);
+  } finally { busy = false; $('go').disabled = $('redo').disabled = false; }
+}
+$('go').addEventListener('click', () => run(false));
+$('redo').addEventListener('click', () => run(true));
+
+/* ---------- 複製與下載 ---------- */
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(lastMd); $('copy').textContent = '已複製'; } catch (e) { $('copy').textContent = '無法複製'; }
+  setTimeout(() => { $('copy').textContent = '複製 Markdown'; }, 1800);
+});
+$('dl').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lastMd], { type: 'text/markdown;charset=utf-8' }));
+  a.download = ($('t').value || '會議記錄').replace(/[\\/:*?"<>|]/g, '_') + '_' + $('d').value + '.md';
+  document.body.appendChild(a); a.click(); a.remove();
+});
+</script>
+</body>
+</html>
